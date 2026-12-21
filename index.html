@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Number Memory</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div
+      id="timer-bar"
+      class="timer-bar"
+      role="progressbar"
+      aria-label="Remaining memorization time"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="100"
+      hidden
+    >
+      <div id="timer-bar-fill" class="timer-bar-fill"></div>
+    </div>
+
+    <main class="app">
+      <section id="view-setup" class="view view-setup">
+        <div class="duration-options" role="group" aria-label="Memorization duration">
+          <button type="button" class="duration-btn" data-minutes="5" aria-pressed="false">
+            5 min
+          </button>
+          <button type="button" class="duration-btn" data-minutes="10" aria-pressed="false">
+            10 min
+          </button>
+          <button type="button" class="duration-btn" data-minutes="15" aria-pressed="false">
+            15 min
+          </button>
+        </div>
+
+        <button type="button" id="btn-start" class="primary-btn start-btn" disabled aria-hidden="true">
+          Start
+        </button>
+      </section>
+
+      <section id="view-countdown" class="view view-countdown" hidden>
+        <div id="countdown-number" class="countdown-number" aria-live="assertive">3</div>
+      </section>
+
+      <section id="view-memorize" class="view view-grid view-grid--with-action" hidden>
+        <div class="grid-scroll-wrap">
+          <div id="memorize-grid" class="digit-grid memorize-grid" aria-label="Numbers to memorize"></div>
+        </div>
+        <div class="action-bar">
+          <button type="button" id="btn-memorize-done" class="primary-btn">Done</button>
+        </div>
+      </section>
+
+      <section id="view-recall" class="view view-grid view-grid--with-action" hidden>
+        <div class="grid-scroll-wrap">
+          <div id="recall-grid" class="digit-grid recall-grid" aria-label="Enter memorized numbers"></div>
+        </div>
+        <div class="action-bar">
+          <button type="button" id="btn-done" class="primary-btn">Done</button>
+        </div>
+      </section>
+
+      <section id="view-results" class="view view-grid view-grid--with-action" hidden>
+        <div class="results-header">
+          <div id="results-score" class="results-score"></div>
+        </div>
+        <div class="grid-scroll-wrap">
+          <div id="results-grid" class="digit-grid results-grid" aria-label="Results"></div>
+        </div>
+        <div class="action-bar">
+          <button type="button" id="btn-retry" class="primary-btn">Retry</button>
+        </div>
+      </section>
+    </main>
+
+    <script src="./logic.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
