@@ -24,3 +24,7 @@ A minimalistic, zero-dependency number memorization tool ready to host on GitHub
 ```bash
 node --test tests/logic.test.js
 ```
+
+## Offline & Install (PWA)
+
+Includes a web app manifest (`manifest.webmanifest`), PNG/SVG icons (`icons/`), and a network-first service worker (`sw.js`) scoped strictly to `./`, so when hosted on GitHub Pages it installs and launches directly at your repository subpath (e.g. `https://<user>.github.io/<repo>/`) and works offline.
