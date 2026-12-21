@@ -169,3 +169,99 @@ test('computeRemainingProgress starts at 1, halves at midpoint, and clamps to [0
   assert.equal(Logic.computeRemainingProgress(180000, end, duration), 0);
   assert.equal(Logic.computeRemainingProgress(90000, end, duration), 1);
 });
+
+test('generateSeededGrid is deterministic per seed and independent of other seeds', () => {
+  const gridA1 = Logic.generateSeededGrid('demo42', 10, 40);
+  const gridA2 = Logic.generateSeededGrid('demo42', 10, 40);
+  const gridB = Logic.generateSeededGrid('demo43', 10, 40);
+  const unicodeGrid1 = Logic.generateSeededGrid('тренировка-1', 2, 40);
+  const unicodeGrid2 = Logic.generateSeededGrid('тренировка-1', 2, 40);
+
+  assert.deepEqual(gridA1, gridA2);
+  assert.notDeepEqual(gridA1, gridB);
+  assert.deepEqual(unicodeGrid1, unicodeGrid2);
+
+  for (const row of gridA1) {
+    assert.equal(row.length, 40);
+    for (const ch of row) {
+      assert.match(ch, /^[0-9]$/);
+    }
+  }
+});
+
+test('generateSeededRow matches corresponding row inside generateSeededGrid', () => {
+  const seed = 'scroll-check';
+  const grid12 = Logic.generateSeededGrid(seed, 12, 40);
+
+  assert.deepEqual(Logic.generateSeededRow(seed, 0, 40), grid12[0]);
+  assert.deepEqual(Logic.generateSeededRow(seed, 10, 40), grid12[10]);
+  assert.deepEqual(Logic.generateSeededRow(seed, 11, 40), grid12[11]);
+});
+
+test('generateRandomSeed returns valid URL-safe seeds of requested length', () => {
+  const s1 = Logic.generateRandomSeed();
+  const s2 = Logic.generateRandomSeed();
+  assert.match(s1, /^[a-hjkmnpqrstuvwxyz2-9]{8}$/);
+  assert.match(s2, /^[a-hjkmnpqrstuvwxyz2-9]{8}$/);
+  assert.notEqual(s1, s2);
+
+  const custom = Logic.generateRandomSeed(5, () => 0);
+  assert.equal(custom, 'aaaaa');
+});
+
+test('parseSeedFromSearch parses, trims, and rejects empty values', () => {
+  assert.equal(Logic.parseSeedFromSearch('?seed=abc123'), 'abc123');
+  assert.equal(Logic.parseSeedFromSearch('?foo=bar&seed=%20my-seed%20'), 'my-seed');
+  assert.equal(Logic.parseSeedFromSearch('?seed='), null);
+  assert.equal(Logic.parseSeedFromSearch('?seed=%20%20'), null);
+  assert.equal(Logic.parseSeedFromSearch('?other=1'), null);
+  assert.equal(Logic.parseSeedFromSearch(''), null);
+  assert.equal(Logic.parseSeedFromSearch(null), null);
+});
+
+test('buildSeededUrl preserves pathname, other query params, and hash', () => {
+  assert.equal(
+    Logic.buildSeededUrl('https://example.com/', 'abc123'),
+    '/?seed=abc123'
+  );
+  assert.equal(
+    Logic.buildSeededUrl('https://azizbekphd.github.io/mnemonics/?mode=fast#top', 'seed9'),
+    '/mnemonics/?mode=fast&seed=seed9#top'
+  );
+  assert.equal(
+    Logic.buildSeededUrl('https://azizbekphd.github.io/mnemonics/?seed=old&foo=1#h', null),
+    '/mnemonics/?foo=1#h'
+  );
+});
+
+test('resolveLocale picks first supported browser language and falls back to en', () => {
+  assert.equal(Logic.resolveLocale(['ru-RU', 'en-US']), 'ru');
+  assert.equal(Logic.resolveLocale(['uz-Latn-UZ']), 'uz');
+  assert.equal(Logic.resolveLocale(['en-US', 'ru-RU']), 'en');
+  assert.equal(Logic.resolveLocale(['de-DE', 'ru']), 'ru');
+  assert.equal(Logic.resolveLocale(['fr-FR']), 'en');
+  assert.equal(Logic.resolveLocale('uz'), 'uz');
+  assert.equal(Logic.resolveLocale(null), 'en');
+  assert.equal(Logic.resolveLocale([]), 'en');
+});
+
+test('TRANSLATIONS share identical key sets and format approved strings', () => {
+  const enKeys = Object.keys(Logic.TRANSLATIONS.en).sort();
+  for (const locale of Logic.SUPPORTED_LOCALES) {
+    assert.deepEqual(Object.keys(Logic.TRANSLATIONS[locale]).sort(), enKeys);
+    for (const key of enKeys) {
+      assert.equal(typeof Logic.TRANSLATIONS[locale][key], 'string');
+      assert.ok(Logic.TRANSLATIONS[locale][key].length > 0);
+    }
+  }
+
+  assert.equal(
+    Logic.translate('uz', 'ariaRecallGrid'),
+    'Eslab qolingan raqamlarni kiriting'
+  );
+  assert.equal(Logic.translate('ru', 'rowLabel', { row: 7 }), 'Строка 7');
+  assert.equal(Logic.translate('uz', 'rowLabel', { row: 7 }), 'Qator 7');
+  assert.equal(Logic.translate('ru', 'minutesOption', { minutes: 5 }), '5 мин');
+  assert.equal(Logic.translate('uz', 'minutesOption', { minutes: 10 }), '10 daq');
+  assert.equal(Logic.translate('fr', 'start'), 'Start');
+});

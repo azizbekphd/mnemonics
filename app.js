@@ -10,7 +10,10 @@
 
   const state = {
     phase: 'setup',
+    locale: 'en',
     selectedMinutes: null,
+    seed: null,
+    seedPinned: false,
     targetGrid: [],
     highlightedChunks: new Set(),
     answerGrid: [],
@@ -26,8 +29,12 @@
     viewMemorize: document.getElementById('view-memorize'),
     viewRecall: document.getElementById('view-recall'),
     viewResults: document.getElementById('view-results'),
+    durationOptions: document.querySelector('.duration-options'),
     durationBtns: Array.from(document.querySelectorAll('.duration-btn')),
     btnStart: document.getElementById('btn-start'),
+    seedBanner: document.getElementById('seed-banner'),
+    seedLabel: document.getElementById('seed-label'),
+    btnSeedClear: document.getElementById('btn-seed-clear'),
     countdownNumber: document.getElementById('countdown-number'),
     memorizeGrid: document.getElementById('memorize-grid'),
     btnMemorizeDone: document.getElementById('btn-memorize-done'),
@@ -36,6 +43,7 @@
     resultsGrid: document.getElementById('results-grid'),
     btnDone: document.getElementById('btn-done'),
     btnRetry: document.getElementById('btn-retry'),
+    btnRetrySame: document.getElementById('btn-retry-same'),
   };
 
   let countdownTimers = [];
@@ -49,6 +57,98 @@
   let touchStartY = null;
   let hoveredChunkCells = [];
   let scrollListenersActive = false;
+
+  function t(key, params) {
+    return Logic.translate(state.locale, key, params);
+  }
+
+  function detectBrowserLocale() {
+    const langs =
+      typeof navigator !== 'undefined' &&
+      Array.isArray(navigator.languages) &&
+      navigator.languages.length > 0
+        ? navigator.languages
+        : typeof navigator !== 'undefined' && navigator.language
+          ? [navigator.language]
+          : [];
+    return Logic.resolveLocale(langs);
+  }
+
+  function updateRenderedRowLabels() {
+    const grids = [els.memorizeGrid, els.recallGrid, els.resultsGrid];
+    for (let g = 0; g < grids.length; g++) {
+      const rows = grids[g].children;
+      for (let r = 0; r < rows.length; r++) {
+        rows[r].dataset.rowLabel = t('rowLabel', { row: r + 1 });
+      }
+    }
+    for (let r = 0; r < state.recallInputEls.length; r++) {
+      const rowInputs = state.recallInputEls[r];
+      for (let c = 0; c < rowInputs.length; c++) {
+        rowInputs[c].setAttribute(
+          'aria-label',
+          t('ariaRecallCell', { row: r + 1, col: c + 1 })
+        );
+      }
+    }
+  }
+
+  function applyLocalization() {
+    document.documentElement.lang = state.locale;
+    document.title = t('title');
+
+    els.timerBar.setAttribute('aria-label', t('ariaTimer'));
+    if (els.durationOptions) {
+      els.durationOptions.setAttribute('aria-label', t('ariaDuration'));
+    }
+    for (let i = 0; i < els.durationBtns.length; i++) {
+      const btn = els.durationBtns[i];
+      btn.textContent = t('minutesOption', { minutes: btn.dataset.minutes });
+    }
+    els.btnStart.textContent = t('start');
+    els.btnSeedClear.textContent = t('seedClear');
+    els.memorizeGrid.setAttribute('aria-label', t('ariaMemorizeGrid'));
+    els.btnMemorizeDone.textContent = t('done');
+    els.recallGrid.setAttribute('aria-label', t('ariaRecallGrid'));
+    els.btnDone.textContent = t('done');
+    els.resultsGrid.setAttribute('aria-label', t('ariaResultsGrid'));
+    els.btnRetry.textContent = t('retry');
+    els.btnRetrySame.textContent = t('retryThisTable');
+
+    renderSeedBanner();
+    updateRenderedRowLabels();
+  }
+
+  function syncUrlSeed(seed) {
+    try {
+      const nextUrl = Logic.buildSeededUrl(window.location.href, seed);
+      window.history.replaceState(null, '', nextUrl);
+    } catch (_err) {
+      // Ignore history API errors in restricted environments (e.g. file://)
+    }
+  }
+
+  function renderSeedBanner() {
+    if (state.seedPinned && state.seed) {
+      els.seedLabel.textContent = t('seedLabel', { seed: state.seed });
+      els.seedBanner.hidden = false;
+    } else {
+      els.seedLabel.textContent = '';
+      els.seedBanner.hidden = true;
+    }
+  }
+
+  function loadSeedFromUrl() {
+    const parsed = Logic.parseSeedFromSearch(window.location.search);
+    if (parsed !== null) {
+      state.seed = parsed;
+      state.seedPinned = true;
+    } else {
+      state.seed = null;
+      state.seedPinned = false;
+    }
+    renderSeedBanner();
+  }
 
   function showPhase(nextPhase) {
     state.phase = nextPhase;
@@ -153,7 +253,7 @@
     const rowEl = document.createElement('div');
     rowEl.className = animate ? 'digit-row digit-row--entering' : 'digit-row';
     rowEl.dataset.row = String(rowIndex);
-    rowEl.dataset.rowLabel = 'Row ' + (rowIndex + 1);
+    rowEl.dataset.rowLabel = t('rowLabel', { row: rowIndex + 1 });
 
     for (let c = 0; c < rowDigits.length; c++) {
       const cellEl = document.createElement('span');
@@ -207,7 +307,11 @@
     lastAppendTime = now;
 
     const newRowIndex = state.targetGrid.length;
-    const newRowDigits = Logic.generateRow(Logic.DIGITS_PER_ROW);
+    const newRowDigits = Logic.generateSeededRow(
+      state.seed,
+      newRowIndex,
+      Logic.DIGITS_PER_ROW
+    );
     state.targetGrid.push(newRowDigits);
 
     const rowEl = createMemorizeRowElement(newRowDigits, newRowIndex, true);
@@ -313,7 +417,15 @@
   }
 
   function startMemorizePhase() {
-    state.targetGrid = Logic.generateGrid(Logic.INITIAL_ROWS, Logic.DIGITS_PER_ROW);
+    if (!state.seed) {
+      state.seed = Logic.generateRandomSeed();
+      syncUrlSeed(state.seed);
+    }
+    state.targetGrid = Logic.generateSeededGrid(
+      state.seed,
+      Logic.INITIAL_ROWS,
+      Logic.DIGITS_PER_ROW
+    );
     state.highlightedChunks = new Set();
     renderInitialMemorizeGrid();
     showPhase('memorize');
@@ -569,7 +681,7 @@
     for (let r = 0; r < rowCount; r++) {
       const rowEl = document.createElement('div');
       rowEl.className = 'digit-row';
-      rowEl.dataset.rowLabel = 'Row ' + (r + 1);
+      rowEl.dataset.rowLabel = t('rowLabel', { row: r + 1 });
       const rowInputs = new Array(cols);
 
       for (let c = 0; c < cols; c++) {
@@ -582,7 +694,10 @@
         input.className = 'recall-cell';
         input.dataset.row = String(r);
         input.dataset.col = String(c);
-        input.setAttribute('aria-label', 'Row ' + (r + 1) + ', Digit ' + (c + 1));
+        input.setAttribute(
+          'aria-label',
+          t('ariaRecallCell', { row: r + 1, col: c + 1 })
+        );
         rowInputs[c] = input;
         rowEl.appendChild(input);
       }
@@ -630,7 +745,7 @@
       const rowData = evaluation.rows[r];
       const rowEl = document.createElement('div');
       rowEl.className = 'digit-row';
-      rowEl.dataset.rowLabel = 'Row ' + (r + 1);
+      rowEl.dataset.rowLabel = t('rowLabel', { row: r + 1 });
 
       for (let c = 0; c < rowData.cells.length; c++) {
         const cellData = rowData.cells[c];
@@ -642,14 +757,20 @@
           cellEl.className = 'result-cell result-cell--wrong result-cell--missed';
           cellEl.textContent = '·';
           cellEl.dataset.expected = cellData.expected;
-          cellEl.setAttribute('aria-label', 'Missed, expected ' + cellData.expected);
+          cellEl.setAttribute(
+            'aria-label',
+            t('ariaMissedCell', { expected: cellData.expected })
+          );
         } else {
           cellEl.className = 'result-cell result-cell--wrong';
           cellEl.textContent = cellData.entered;
           cellEl.dataset.expected = cellData.expected;
           cellEl.setAttribute(
             'aria-label',
-            'Entered ' + cellData.entered + ', expected ' + cellData.expected
+            t('ariaWrongCell', {
+              entered: cellData.entered,
+              expected: cellData.expected,
+            })
           );
         }
         rowEl.appendChild(cellEl);
@@ -663,7 +784,9 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function resetToSetup() {
+  function resetToSetup(options) {
+    const keepSeed = Boolean(options && options.keepSeed);
+
     clearCountdownTimers();
     stopMemorizeTimer();
     detachMemorizeScrollListeners();
@@ -680,9 +803,32 @@
     els.resultsGrid.textContent = '';
     els.resultsScore.textContent = '';
 
+    if (keepSeed && state.seed) {
+      state.seedPinned = true;
+      syncUrlSeed(state.seed);
+    } else {
+      state.seed = null;
+      state.seedPinned = false;
+      syncUrlSeed(null);
+    }
+    renderSeedBanner();
+
     showPhase('setup');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
+
+  els.btnSeedClear.addEventListener('click', function () {
+    state.seed = null;
+    state.seedPinned = false;
+    syncUrlSeed(null);
+    renderSeedBanner();
+  });
+
+  window.addEventListener('popstate', function () {
+    if (state.phase === 'setup') {
+      loadSeedFromUrl();
+    }
+  });
 
   for (let i = 0; i < els.durationBtns.length; i++) {
     els.durationBtns[i].addEventListener('click', function (event) {
@@ -718,7 +864,20 @@
 
   els.btnMemorizeDone.addEventListener('click', startRecallPhase);
   els.btnDone.addEventListener('click', showResultsPhase);
-  els.btnRetry.addEventListener('click', resetToSetup);
+  els.btnRetry.addEventListener('click', function () {
+    resetToSetup({ keepSeed: false });
+  });
+  els.btnRetrySame.addEventListener('click', function () {
+    resetToSetup({ keepSeed: true });
+  });
 
+  window.addEventListener('languagechange', function () {
+    state.locale = detectBrowserLocale();
+    applyLocalization();
+  });
+
+  state.locale = detectBrowserLocale();
+  applyLocalization();
+  loadSeedFromUrl();
   showPhase('setup');
 })();

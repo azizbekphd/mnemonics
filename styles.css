@@ -11,7 +11,7 @@
   --wrong-ink: #dc2626;
   --wrong-missed: #ef4444;
   --wrong-bg: #fef2f2;
-  --row-label-gutter: 72px;
+  --row-label-gutter: 84px;
   --row-label-ink: #a1a1aa;
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, monospace;
@@ -141,6 +141,31 @@ body {
   outline-offset: 3px;
 }
 
+.secondary-btn {
+  appearance: none;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid rgba(23, 23, 23, 0.18);
+  border-radius: 999px;
+  padding: 10px 26px;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.secondary-btn:hover {
+  background: var(--surface-subtle);
+  border-color: rgba(23, 23, 23, 0.35);
+}
+
+.secondary-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
 .start-btn {
   opacity: 0;
   transform: translateY(6px);
@@ -151,6 +176,43 @@ body {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+}
+
+.seed-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--row-label-ink);
+  line-height: 1;
+}
+
+.seed-label {
+  font-family: var(--font-mono);
+}
+
+.seed-clear-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.seed-clear-btn:hover {
+  color: var(--ink);
+}
+
+.seed-clear-btn:focus-visible {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .countdown-number {
@@ -181,7 +243,7 @@ body {
 }
 
 .grid-scroll-wrap {
-  width: min(98vw, calc(1104px + var(--row-label-gutter) * 2));
+  width: min(100vw, calc(1104px + var(--row-label-gutter) * 2));
   overflow-x: auto;
   overflow-y: visible;
   padding: 32px 0 12px;
@@ -385,13 +447,15 @@ body {
   left: 0;
   right: 0;
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 18px 24px 24px;
   background: linear-gradient(to top, var(--bg) 65%, rgba(252, 252, 252, 0));
   pointer-events: none;
   z-index: 30;
 }
 
-.action-bar .primary-btn {
+.action-bar button {
   pointer-events: auto;
 }

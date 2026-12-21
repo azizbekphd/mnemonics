@@ -13,6 +13,237 @@
   const INITIAL_ROWS = 10;
   const DURATION_OPTIONS_MINUTES = [5, 10, 15];
   const MEMORIZE_CHUNK_SIZE = 4;
+  const SEED_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const DEFAULT_SEED_LENGTH = 8;
+  const SUPPORTED_LOCALES = ['en', 'ru', 'uz'];
+
+  const TRANSLATIONS = {
+    en: {
+      title: 'Number Memory',
+      minutesOption: '{minutes} min',
+      start: 'Start',
+      done: 'Done',
+      retry: 'Retry',
+      retryThisTable: 'Retry this table',
+      rowLabel: 'Row {row}',
+      seedLabel: 'seed: {seed}',
+      seedClear: 'new',
+      ariaTimer: 'Remaining memorization time',
+      ariaDuration: 'Memorization duration',
+      ariaMemorizeGrid: 'Numbers to memorize',
+      ariaRecallGrid: 'Enter memorized numbers',
+      ariaResultsGrid: 'Results',
+      ariaRecallCell: 'Row {row}, Digit {col}',
+      ariaMissedCell: 'Missed, expected {expected}',
+      ariaWrongCell: 'Entered {entered}, expected {expected}',
+    },
+    ru: {
+      title: 'Запоминание чисел',
+      minutesOption: '{minutes} мин',
+      start: 'Начать',
+      done: 'Готово',
+      retry: 'Ещё раз',
+      retryThisTable: 'Повторить эту таблицу',
+      rowLabel: 'Строка {row}',
+      seedLabel: 'сид: {seed}',
+      seedClear: 'новый',
+      ariaTimer: 'Оставшееся время запоминания',
+      ariaDuration: 'Время запоминания',
+      ariaMemorizeGrid: 'Числа для запоминания',
+      ariaRecallGrid: 'Введите запомненные числа',
+      ariaResultsGrid: 'Результаты',
+      ariaRecallCell: 'Строка {row}, цифра {col}',
+      ariaMissedCell: 'Пропущено, ожидалось {expected}',
+      ariaWrongCell: 'Введено {entered}, ожидалось {expected}',
+    },
+    uz: {
+      title: 'Raqamlarni eslab qolish',
+      minutesOption: '{minutes} daq',
+      start: 'Boshlash',
+      done: 'Tayyor',
+      retry: 'Qayta urinish',
+      retryThisTable: 'Shu jadvalni takrorlash',
+      rowLabel: 'Qator {row}',
+      seedLabel: 'seed: {seed}',
+      seedClear: 'yangi',
+      ariaTimer: 'Eslab qolish uchun qolgan vaqt',
+      ariaDuration: 'Eslab qolish vaqti',
+      ariaMemorizeGrid: 'Eslab qolish uchun raqamlar',
+      ariaRecallGrid: 'Eslab qolingan raqamlarni kiriting',
+      ariaResultsGrid: 'Natijalar',
+      ariaRecallCell: '{row}-qator, {col}-raqam',
+      ariaMissedCell: "O'tkazib yuborilgan, to'g'ri javob: {expected}",
+      ariaWrongCell: "Kiritilgan: {entered}, to'g'ri javob: {expected}",
+    },
+  };
+
+  function resolveLocale(languages) {
+    const candidates = Array.isArray(languages)
+      ? languages
+      : typeof languages === 'string'
+        ? [languages]
+        : [];
+    for (let i = 0; i < candidates.length; i++) {
+      const raw = candidates[i];
+      if (typeof raw !== 'string') {
+        continue;
+      }
+      const primary = raw.trim().toLowerCase().split(/[-_]/)[0];
+      if (SUPPORTED_LOCALES.indexOf(primary) !== -1) {
+        return primary;
+      }
+    }
+    return 'en';
+  }
+
+  function formatMessage(template, params) {
+    if (!params) {
+      return template;
+    }
+    return String(template).replace(/\{(\w+)\}/g, function (match, key) {
+      return Object.prototype.hasOwnProperty.call(params, key)
+        ? String(params[key])
+        : match;
+    });
+  }
+
+  function translate(locale, key, params) {
+    const dict = Object.prototype.hasOwnProperty.call(TRANSLATIONS, locale)
+      ? TRANSLATIONS[locale]
+      : TRANSLATIONS.en;
+    const template = Object.prototype.hasOwnProperty.call(dict, key)
+      ? dict[key]
+      : TRANSLATIONS.en[key];
+    return template === undefined ? key : formatMessage(template, params);
+  }
+
+  function cyrb128(str) {
+    let h1 = 1779033703;
+    let h2 = 3144134277;
+    let h3 = 1013904242;
+    let h4 = 2773480762;
+    for (let i = 0; i < str.length; i++) {
+      const k = str.charCodeAt(i);
+      h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+      h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+      h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+      h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+    }
+    h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+    h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+    h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+    h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+    return [
+      (h1 ^ h2 ^ h3 ^ h4) >>> 0,
+      (h2 ^ h1) >>> 0,
+      (h3 ^ h1) >>> 0,
+      (h4 ^ h1) >>> 0,
+    ];
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0;
+      b >>>= 0;
+      c >>>= 0;
+      d >>>= 0;
+      let t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return t >>> 0;
+    };
+  }
+
+  function createSeededDigitRng(seed) {
+    const state = cyrb128(String(seed));
+    const nextUint32 = sfc32(state[0], state[1], state[2], state[3]);
+    return function () {
+      while (true) {
+        const u32 = nextUint32();
+        if (u32 < 4294967290) {
+          return String(u32 % 10);
+        }
+      }
+    };
+  }
+
+  function generateSeededRow(seed, rowIndex, length = DIGITS_PER_ROW) {
+    const rng = createSeededDigitRng(String(seed) + '\0' + rowIndex);
+    return generateRow(length, rng);
+  }
+
+  function generateSeededGrid(seed, rowCount = INITIAL_ROWS, cols = DIGITS_PER_ROW) {
+    const grid = new Array(rowCount);
+    for (let r = 0; r < rowCount; r++) {
+      grid[r] = generateSeededRow(seed, r, cols);
+    }
+    return grid;
+  }
+
+  function generateRandomSeed(length = DEFAULT_SEED_LENGTH, rng) {
+    const alphabetLen = SEED_ALPHABET.length;
+    const limit = Math.floor(256 / alphabetLen) * alphabetLen;
+    let out = '';
+
+    if (typeof rng === 'function') {
+      for (let i = 0; i < length; i++) {
+        const val = Number(rng());
+        const idx =
+          val >= 0 && val < 1
+            ? Math.floor(val * alphabetLen)
+            : Math.abs(Math.floor(val)) % alphabetLen;
+        out += SEED_ALPHABET[idx];
+      }
+      return out;
+    }
+
+    if (
+      typeof globalThis !== 'undefined' &&
+      globalThis.crypto &&
+      typeof globalThis.crypto.getRandomValues === 'function'
+    ) {
+      const buf = new Uint8Array(1);
+      while (out.length < length) {
+        globalThis.crypto.getRandomValues(buf);
+        if (buf[0] < limit) {
+          out += SEED_ALPHABET[buf[0] % alphabetLen];
+        }
+      }
+      return out;
+    }
+
+    for (let i = 0; i < length; i++) {
+      out += SEED_ALPHABET[Math.floor(Math.random() * alphabetLen)];
+    }
+    return out;
+  }
+
+  function parseSeedFromSearch(search) {
+    if (!search || typeof search !== 'string') {
+      return null;
+    }
+    const params = new URLSearchParams(search);
+    const raw = params.get('seed');
+    if (raw === null) {
+      return null;
+    }
+    const trimmed = raw.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+
+  function buildSeededUrl(currentHref, seed) {
+    const url = new URL(currentHref);
+    if (seed === null || seed === undefined || String(seed).trim() === '') {
+      url.searchParams.delete('seed');
+    } else {
+      url.searchParams.set('seed', String(seed).trim());
+    }
+    return url.pathname + url.search + url.hash;
+  }
 
   function defaultRandomDigit() {
     if (
@@ -222,6 +453,19 @@
     INITIAL_ROWS,
     DURATION_OPTIONS_MINUTES,
     MEMORIZE_CHUNK_SIZE,
+    SEED_ALPHABET,
+    DEFAULT_SEED_LENGTH,
+    SUPPORTED_LOCALES,
+    TRANSLATIONS,
+    resolveLocale,
+    formatMessage,
+    translate,
+    createSeededDigitRng,
+    generateSeededRow,
+    generateSeededGrid,
+    generateRandomSeed,
+    parseSeedFromSearch,
+    buildSeededUrl,
     generateRow,
     generateGrid,
     getMemorizeChunkKey,
