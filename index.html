@@ -68,7 +68,15 @@
 
       <section id="view-results" class="view view-grid view-grid--with-action" hidden>
         <div class="results-header">
-          <div id="results-score" class="results-score"></div>
+          <div class="results-stat">
+            <div id="results-score" class="results-score"></div>
+            <div id="results-score-label" class="results-stat-label">Score</div>
+          </div>
+          <div class="results-stat-divider" aria-hidden="true"></div>
+          <div class="results-stat">
+            <div id="results-correct-digits" class="results-score results-score--secondary"></div>
+            <div id="results-correct-digits-label" class="results-stat-label">Correct digits</div>
+          </div>
         </div>
         <div class="grid-scroll-wrap">
           <div id="results-grid" class="digit-grid results-grid" aria-label="Results"></div>

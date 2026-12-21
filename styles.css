@@ -376,9 +376,17 @@ body {
 .results-header {
   width: min(94vw, 1120px);
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
+  gap: clamp(24px, 5vw, 48px);
   margin-bottom: 0;
+}
+
+.results-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
 .results-score {
@@ -388,6 +396,24 @@ body {
   font-weight: 500;
   color: var(--ink);
   line-height: 1;
+}
+
+.results-score--secondary {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.results-stat-label {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--row-label-ink);
+  line-height: 1;
+}
+
+.results-stat-divider {
+  width: 1px;
+  height: 2.2rem;
+  background: rgba(23, 23, 23, 0.1);
 }
 
 .results-grid .digit-row {

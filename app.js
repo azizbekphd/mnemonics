@@ -40,6 +40,9 @@
     btnMemorizeDone: document.getElementById('btn-memorize-done'),
     recallGrid: document.getElementById('recall-grid'),
     resultsScore: document.getElementById('results-score'),
+    resultsScoreLabel: document.getElementById('results-score-label'),
+    resultsCorrectDigits: document.getElementById('results-correct-digits'),
+    resultsCorrectDigitsLabel: document.getElementById('results-correct-digits-label'),
     resultsGrid: document.getElementById('results-grid'),
     btnDone: document.getElementById('btn-done'),
     btnRetry: document.getElementById('btn-retry'),
@@ -112,6 +115,8 @@
     els.recallGrid.setAttribute('aria-label', t('ariaRecallGrid'));
     els.btnDone.textContent = t('done');
     els.resultsGrid.setAttribute('aria-label', t('ariaResultsGrid'));
+    els.resultsScoreLabel.textContent = t('scoreLabel');
+    els.resultsCorrectDigitsLabel.textContent = t('correctDigitsLabel');
     els.btnRetry.textContent = t('retry');
     els.btnRetrySame.textContent = t('retryThisTable');
 
@@ -737,6 +742,7 @@
     const evaluation = Logic.evaluateSession(state.targetGrid, state.answerGrid);
 
     els.resultsScore.textContent = String(evaluation.totalScore);
+    els.resultsCorrectDigits.textContent = String(evaluation.correctDigits);
 
     els.resultsGrid.textContent = '';
     const fragment = document.createDocumentFragment();
@@ -802,6 +808,7 @@
     els.recallGrid.textContent = '';
     els.resultsGrid.textContent = '';
     els.resultsScore.textContent = '';
+    els.resultsCorrectDigits.textContent = '';
 
     if (keepSeed && state.seed) {
       state.seedPinned = true;

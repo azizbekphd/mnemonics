@@ -157,6 +157,17 @@ test('evaluateSession aggregates totals and maxScore across more than 10 rows', 
   assert.equal(summary.oneMistakeRows, 2);
   assert.equal(summary.totalDigits, 480);
   assert.equal(summary.correctDigits, 476);
+
+  // Incomplete single row with 3 correct digits still counts correctDigits when totalScore is 0
+  const partialTarget = [Logic.generateRow(40, makeSequentialRng(['1', '2', '3', '4']))];
+  const partialAnswer = [new Array(40).fill('')];
+  partialAnswer[0][0] = partialTarget[0][0];
+  partialAnswer[0][1] = partialTarget[0][1];
+  partialAnswer[0][2] = partialTarget[0][2];
+  partialAnswer[0][3] = partialTarget[0][3] === '9' ? '0' : '9';
+  const partialSummary = Logic.evaluateSession(partialTarget, partialAnswer);
+  assert.equal(partialSummary.totalScore, 0);
+  assert.equal(partialSummary.correctDigits, 3);
 });
 
 test('computeRemainingProgress starts at 1, halves at midpoint, and clamps to [0, 1]', () => {
@@ -263,5 +274,11 @@ test('TRANSLATIONS share identical key sets and format approved strings', () => 
   assert.equal(Logic.translate('uz', 'rowLabel', { row: 7 }), 'Qator 7');
   assert.equal(Logic.translate('ru', 'minutesOption', { minutes: 5 }), '5 мин');
   assert.equal(Logic.translate('uz', 'minutesOption', { minutes: 10 }), '10 daq');
+  assert.equal(Logic.translate('en', 'scoreLabel'), 'Score');
+  assert.equal(Logic.translate('en', 'correctDigitsLabel'), 'Correct digits');
+  assert.equal(Logic.translate('ru', 'scoreLabel'), 'Счёт');
+  assert.equal(Logic.translate('ru', 'correctDigitsLabel'), 'Верных цифр');
+  assert.equal(Logic.translate('uz', 'scoreLabel'), 'Ball');
+  assert.equal(Logic.translate('uz', 'correctDigitsLabel'), "To'g'ri raqamlar");
   assert.equal(Logic.translate('fr', 'start'), 'Start');
 });
