@@ -1,10 +1,10 @@
 'use strict';
 
-const CACHE_NAME = 'number-memory-v4';
+const CACHE_NAME = 'number-memory-v5';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=4',
+  './styles.css?v=5',
   './logic.js?v=4',
   './app.js?v=4',
   './manifest.webmanifest',
