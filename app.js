@@ -43,6 +43,10 @@
     resultsScoreLabel: document.getElementById('results-score-label'),
     resultsCorrectDigits: document.getElementById('results-correct-digits'),
     resultsCorrectDigitsLabel: document.getElementById('results-correct-digits-label'),
+    resultsMemorizeTime: document.getElementById('results-memorize-time'),
+    resultsMemorizeTimeLabel: document.getElementById('results-memorize-time-label'),
+    resultsRecallTime: document.getElementById('results-recall-time'),
+    resultsRecallTimeLabel: document.getElementById('results-recall-time-label'),
     resultsGrid: document.getElementById('results-grid'),
     btnDone: document.getElementById('btn-done'),
     btnRetry: document.getElementById('btn-retry'),
@@ -52,8 +56,15 @@
   let countdownTimers = [];
   let timerRafId = null;
   let timerIntervalId = null;
-  let memorizeEndTimeMs = 0;
+  let activeTimerPhase = null;
+  let activeTimerEndTimeMs = 0;
+  let activeTimerDurationMs = 0;
+  let memorizeStartTimeMs = 0;
   let memorizeDurationMs = 0;
+  let memorizeElapsedMs = 0;
+  let recallStartTimeMs = 0;
+  let recallDurationMs = 0;
+  let recallElapsedMs = 0;
 
   let wheelAccumulator = 0;
   let lastAppendTime = 0;
@@ -96,11 +107,18 @@
     }
   }
 
+  function updateTimerAriaLabel() {
+    els.timerBar.setAttribute(
+      'aria-label',
+      state.phase === 'recall' ? t('ariaRecallTimer') : t('ariaTimer')
+    );
+  }
+
   function applyLocalization() {
     document.documentElement.lang = state.locale;
     document.title = t('title');
 
-    els.timerBar.setAttribute('aria-label', t('ariaTimer'));
+    updateTimerAriaLabel();
     if (els.durationOptions) {
       els.durationOptions.setAttribute('aria-label', t('ariaDuration'));
     }
@@ -117,6 +135,8 @@
     els.resultsGrid.setAttribute('aria-label', t('ariaResultsGrid'));
     els.resultsScoreLabel.textContent = t('scoreLabel');
     els.resultsCorrectDigitsLabel.textContent = t('correctDigitsLabel');
+    els.resultsMemorizeTimeLabel.textContent = t('memorizeTimeLabel');
+    els.resultsRecallTimeLabel.textContent = t('recallTimeLabel');
     els.btnRetry.textContent = t('retry');
     els.btnRetrySame.textContent = t('retryThisTable');
 
@@ -162,7 +182,8 @@
     els.viewMemorize.hidden = nextPhase !== 'memorize';
     els.viewRecall.hidden = nextPhase !== 'recall';
     els.viewResults.hidden = nextPhase !== 'results';
-    els.timerBar.hidden = nextPhase !== 'memorize';
+    els.timerBar.hidden = nextPhase !== 'memorize' && nextPhase !== 'recall';
+    updateTimerAriaLabel();
   }
 
   function clearCountdownTimers() {
@@ -172,7 +193,7 @@
     countdownTimers = [];
   }
 
-  function stopMemorizeTimer() {
+  function stopPhaseTimer() {
     if (timerRafId !== null) {
       cancelAnimationFrame(timerRafId);
       timerRafId = null;
@@ -181,6 +202,7 @@
       clearInterval(timerIntervalId);
       timerIntervalId = null;
     }
+    activeTimerPhase = null;
   }
 
   function updateProgressBar(progress) {
@@ -206,7 +228,7 @@
       return;
     }
     clearCountdownTimers();
-    stopMemorizeTimer();
+    stopPhaseTimer();
     detachMemorizeScrollListeners();
     clearHoveredChunk();
 
@@ -403,22 +425,58 @@
     window.removeEventListener('keydown', handleMemorizeKeyDown);
   }
 
-  function tickMemorizeTimer() {
-    if (state.phase !== 'memorize') {
+  function handleTimerComplete(phase) {
+    if (phase === 'memorize') {
+      startRecallPhase();
+    } else if (phase === 'recall') {
+      showResultsPhase();
+    }
+  }
+
+  function tickPhaseTimer() {
+    if (!activeTimerPhase || state.phase !== activeTimerPhase) {
+      stopPhaseTimer();
       return;
     }
+    const phase = activeTimerPhase;
     const remaining = Logic.computeRemainingProgress(
       Date.now(),
-      memorizeEndTimeMs,
-      memorizeDurationMs
+      activeTimerEndTimeMs,
+      activeTimerDurationMs
     );
     updateProgressBar(remaining);
 
     if (remaining <= 0) {
-      startRecallPhase();
+      handleTimerComplete(phase);
       return;
     }
-    timerRafId = requestAnimationFrame(tickMemorizeTimer);
+    timerRafId = requestAnimationFrame(tickPhaseTimer);
+  }
+
+  function startPhaseTimer(phase, durationMs, startTimeMs) {
+    stopPhaseTimer();
+    activeTimerPhase = phase;
+    activeTimerDurationMs = durationMs;
+    activeTimerEndTimeMs = startTimeMs + durationMs;
+    updateProgressBar(1);
+
+    timerRafId = requestAnimationFrame(tickPhaseTimer);
+    timerIntervalId = setInterval(function () {
+      if (!activeTimerPhase || state.phase !== activeTimerPhase) {
+        stopPhaseTimer();
+        return;
+      }
+      const currentPhase = activeTimerPhase;
+      const remaining = Logic.computeRemainingProgress(
+        Date.now(),
+        activeTimerEndTimeMs,
+        activeTimerDurationMs
+      );
+      updateProgressBar(remaining);
+      if (remaining <= 0) {
+        handleTimerComplete(currentPhase);
+      }
+    }, 250);
   }
 
   function startMemorizePhase() {
@@ -437,27 +495,14 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
 
     memorizeDurationMs = state.selectedMinutes * 60 * 1000;
-    memorizeEndTimeMs = Date.now() + memorizeDurationMs;
-    updateProgressBar(1);
+    memorizeStartTimeMs = Date.now();
+    memorizeElapsedMs = 0;
+    recallStartTimeMs = 0;
+    recallDurationMs = 0;
+    recallElapsedMs = 0;
 
     attachMemorizeScrollListeners();
-
-    timerRafId = requestAnimationFrame(tickMemorizeTimer);
-    timerIntervalId = setInterval(function () {
-      if (state.phase !== 'memorize') {
-        stopMemorizeTimer();
-        return;
-      }
-      const remaining = Logic.computeRemainingProgress(
-        Date.now(),
-        memorizeEndTimeMs,
-        memorizeDurationMs
-      );
-      updateProgressBar(remaining);
-      if (remaining <= 0) {
-        startRecallPhase();
-      }
-    }, 250);
+    startPhaseTimer('memorize', memorizeDurationMs, memorizeStartTimeMs);
   }
 
   function handleMemorizeClick(event) {
@@ -718,7 +763,14 @@
     if (state.phase !== 'memorize') {
       return;
     }
-    stopMemorizeTimer();
+    const now = Date.now();
+    memorizeElapsedMs = Logic.computeElapsedMs(
+      memorizeStartTimeMs,
+      now,
+      memorizeDurationMs
+    );
+
+    stopPhaseTimer();
     detachMemorizeScrollListeners();
     clearHoveredChunk();
 
@@ -730,19 +782,35 @@
     showPhase('recall');
     window.scrollTo({ top: 0, behavior: 'auto' });
 
+    recallDurationMs = Logic.RECALL_DURATION_MINUTES * 60 * 1000;
+    recallStartTimeMs = now;
+    recallElapsedMs = 0;
+    startPhaseTimer('recall', recallDurationMs, recallStartTimeMs);
+
     if (state.recallInputEls.length > 0 && state.recallInputEls[0].length > 0) {
       focusRecallCell(0, 0);
     }
   }
 
   function showResultsPhase() {
-    stopMemorizeTimer();
+    if (state.phase !== 'recall') {
+      return;
+    }
+    recallElapsedMs = Logic.computeElapsedMs(
+      recallStartTimeMs,
+      Date.now(),
+      recallDurationMs
+    );
+
+    stopPhaseTimer();
     detachMemorizeScrollListeners();
 
     const evaluation = Logic.evaluateSession(state.targetGrid, state.answerGrid);
 
     els.resultsScore.textContent = String(evaluation.totalScore);
     els.resultsCorrectDigits.textContent = String(evaluation.correctDigits);
+    els.resultsMemorizeTime.textContent = Logic.formatDuration(memorizeElapsedMs);
+    els.resultsRecallTime.textContent = Logic.formatDuration(recallElapsedMs);
 
     els.resultsGrid.textContent = '';
     const fragment = document.createDocumentFragment();
@@ -794,9 +862,16 @@
     const keepSeed = Boolean(options && options.keepSeed);
 
     clearCountdownTimers();
-    stopMemorizeTimer();
+    stopPhaseTimer();
     detachMemorizeScrollListeners();
     clearHoveredChunk();
+
+    memorizeStartTimeMs = 0;
+    memorizeDurationMs = 0;
+    memorizeElapsedMs = 0;
+    recallStartTimeMs = 0;
+    recallDurationMs = 0;
+    recallElapsedMs = 0;
 
     state.targetGrid = [];
     state.highlightedChunks = new Set();
@@ -809,6 +884,8 @@
     els.resultsGrid.textContent = '';
     els.resultsScore.textContent = '';
     els.resultsCorrectDigits.textContent = '';
+    els.resultsMemorizeTime.textContent = '';
+    els.resultsRecallTime.textContent = '';
 
     if (keepSeed && state.seed) {
       state.seedPinned = true;

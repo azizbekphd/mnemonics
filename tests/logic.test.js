@@ -280,5 +280,35 @@ test('TRANSLATIONS share identical key sets and format approved strings', () => 
   assert.equal(Logic.translate('ru', 'correctDigitsLabel'), 'Верных цифр');
   assert.equal(Logic.translate('uz', 'scoreLabel'), 'Ball');
   assert.equal(Logic.translate('uz', 'correctDigitsLabel'), "To'g'ri raqamlar");
+  assert.equal(Logic.translate('en', 'memorizeTimeLabel'), 'Memorization');
+  assert.equal(Logic.translate('en', 'recallTimeLabel'), 'Recall');
+  assert.equal(Logic.translate('ru', 'memorizeTimeLabel'), 'Запоминание');
+  assert.equal(Logic.translate('ru', 'recallTimeLabel'), 'Воспроизведение');
+  assert.equal(Logic.translate('uz', 'memorizeTimeLabel'), 'Eslab qolish');
+  assert.equal(Logic.translate('uz', 'recallTimeLabel'), 'Javob berish');
   assert.equal(Logic.translate('fr', 'start'), 'Start');
+});
+
+test('RECALL_DURATION_MINUTES defaults to 15', () => {
+  assert.equal(Logic.RECALL_DURATION_MINUTES, 15);
+});
+
+test('computeElapsedMs clamps negative, over-duration, and invalid inputs', () => {
+  assert.equal(Logic.computeElapsedMs(1000, 5500, 300000), 4500);
+  assert.equal(Logic.computeElapsedMs(1000, 500, 300000), 0);
+  assert.equal(Logic.computeElapsedMs(1000, 400000, 300000), 300000);
+  assert.equal(Logic.computeElapsedMs(1000, 901000, 900000), 900000);
+  assert.equal(Logic.computeElapsedMs(NaN, 5000, 300000), 0);
+  assert.equal(Logic.computeElapsedMs(1000, Infinity, 300000), 0);
+});
+
+test('formatDuration formats elapsed milliseconds as M:SS', () => {
+  assert.equal(Logic.formatDuration(0), '0:00');
+  assert.equal(Logic.formatDuration(-1000), '0:00');
+  assert.equal(Logic.formatDuration(NaN), '0:00');
+  assert.equal(Logic.formatDuration(999), '0:00');
+  assert.equal(Logic.formatDuration(5000), '0:05');
+  assert.equal(Logic.formatDuration(65000), '1:05');
+  assert.equal(Logic.formatDuration(300000), '5:00');
+  assert.equal(Logic.formatDuration(900000), '15:00');
 });

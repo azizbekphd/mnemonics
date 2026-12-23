@@ -9,8 +9,8 @@ A minimalistic, zero-dependency number memorization tool ready to host on GitHub
    - Click any digit during memorization to toggle a subtle grey highlight on its 4-digit group (click again to revert).
    - Scroll down past the bottom to append more rows on demand.
    - Each session uses a deterministic URL seed (`?seed=<value>`), so sharing or reopening the exact same URL reproduces the identical table (including scrolled-in rows) with any timer (`5`, `10`, or `15` minutes).
-3. When time runs out, the digits disappear and an empty editable grid of the same size appears. Entering a digit automatically advances focus to the next empty cell (left-to-right, top-to-bottom).
-4. Press **Done** to grade your recall: correct digits are green, wrong or missed digits are red, and rows score `40` (0 mistakes), `20` (1 mistake), or `0` (2+ mistakes).
+3. When time runs out (or you press **Done**), the digits disappear and an empty editable grid of the same size appears with a 15-minute recall timer at the top. Entering a digit automatically advances focus to the next empty cell (left-to-right, top-to-bottom).
+4. Press **Done** (or wait for the 15-minute timer to expire) to grade your recall: correct digits are green, wrong or missed digits are red, rows score `40` (0 mistakes), `20` (1 mistake), or `0` (2+ mistakes), and the results screen shows the time taken for memorization and recall.
 5. Press **Retry** to start another round.
 
 ## Publish on GitHub Pages

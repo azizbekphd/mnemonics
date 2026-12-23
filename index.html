@@ -12,7 +12,7 @@
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./styles.css?v=3" />
+    <link rel="stylesheet" href="./styles.css?v=4" />
   </head>
   <body>
     <div
@@ -76,14 +76,27 @@
 
       <section id="view-results" class="view view-grid view-grid--with-action" hidden>
         <div class="results-header">
-          <div class="results-stat">
-            <div id="results-score" class="results-score"></div>
-            <div id="results-score-label" class="results-stat-label">Score</div>
+          <div class="results-primary-stats">
+            <div class="results-stat">
+              <div id="results-score" class="results-score"></div>
+              <div id="results-score-label" class="results-stat-label">Score</div>
+            </div>
+            <div class="results-stat-divider" aria-hidden="true"></div>
+            <div class="results-stat">
+              <div id="results-correct-digits" class="results-score results-score--secondary"></div>
+              <div id="results-correct-digits-label" class="results-stat-label">Correct digits</div>
+            </div>
           </div>
-          <div class="results-stat-divider" aria-hidden="true"></div>
-          <div class="results-stat">
-            <div id="results-correct-digits" class="results-score results-score--secondary"></div>
-            <div id="results-correct-digits-label" class="results-stat-label">Correct digits</div>
+          <div class="results-times">
+            <div class="results-time-stat">
+              <span id="results-memorize-time-label" class="results-time-label">Memorization</span>
+              <span id="results-memorize-time" class="results-time-value"></span>
+            </div>
+            <div class="results-time-divider" aria-hidden="true"></div>
+            <div class="results-time-stat">
+              <span id="results-recall-time-label" class="results-time-label">Recall</span>
+              <span id="results-recall-time" class="results-time-value"></span>
+            </div>
           </div>
         </div>
         <div class="grid-scroll-wrap">
@@ -96,7 +109,7 @@
       </section>
     </main>
 
-    <script src="./logic.js?v=3"></script>
-    <script src="./app.js?v=3"></script>
+    <script src="./logic.js?v=4"></script>
+    <script src="./app.js?v=4"></script>
   </body>
 </html>

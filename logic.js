@@ -12,6 +12,7 @@
   const DIGITS_PER_ROW = 40;
   const INITIAL_ROWS = 10;
   const DURATION_OPTIONS_MINUTES = [5, 10, 15];
+  const RECALL_DURATION_MINUTES = 15;
   const MEMORIZE_CHUNK_SIZE = 4;
   const SEED_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
   const DEFAULT_SEED_LENGTH = 8;
@@ -30,7 +31,10 @@
       seedClear: 'new',
       scoreLabel: 'Score',
       correctDigitsLabel: 'Correct digits',
+      memorizeTimeLabel: 'Memorization',
+      recallTimeLabel: 'Recall',
       ariaTimer: 'Remaining memorization time',
+      ariaRecallTimer: 'Remaining recall time',
       ariaDuration: 'Memorization duration',
       ariaMemorizeGrid: 'Numbers to memorize',
       ariaRecallGrid: 'Enter memorized numbers',
@@ -51,7 +55,10 @@
       seedClear: 'новый',
       scoreLabel: 'Счёт',
       correctDigitsLabel: 'Верных цифр',
+      memorizeTimeLabel: 'Запоминание',
+      recallTimeLabel: 'Воспроизведение',
       ariaTimer: 'Оставшееся время запоминания',
+      ariaRecallTimer: 'Оставшееся время воспроизведения',
       ariaDuration: 'Время запоминания',
       ariaMemorizeGrid: 'Числа для запоминания',
       ariaRecallGrid: 'Введите запомненные числа',
@@ -72,7 +79,10 @@
       seedClear: 'yangi',
       scoreLabel: 'Ball',
       correctDigitsLabel: "To'g'ri raqamlar",
+      memorizeTimeLabel: 'Eslab qolish',
+      recallTimeLabel: 'Javob berish',
       ariaTimer: 'Eslab qolish uchun qolgan vaqt',
+      ariaRecallTimer: 'Javob berish uchun qolgan vaqt',
       ariaDuration: 'Eslab qolish vaqti',
       ariaMemorizeGrid: 'Eslab qolish uchun raqamlar',
       ariaRecallGrid: 'Eslab qolingan raqamlarni kiriting',
@@ -454,10 +464,35 @@
     return raw;
   }
 
+  function computeElapsedMs(startTimeMs, nowMs, maxDurationMs) {
+    if (!Number.isFinite(startTimeMs) || !Number.isFinite(nowMs)) {
+      return 0;
+    }
+    const raw = nowMs - startTimeMs;
+    if (raw <= 0) {
+      return 0;
+    }
+    if (Number.isFinite(maxDurationMs) && maxDurationMs >= 0 && raw > maxDurationMs) {
+      return maxDurationMs;
+    }
+    return raw;
+  }
+
+  function formatDuration(elapsedMs) {
+    if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) {
+      return '0:00';
+    }
+    const totalSeconds = Math.floor(elapsedMs / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return minutes + ':' + String(seconds).padStart(2, '0');
+  }
+
   return {
     DIGITS_PER_ROW,
     INITIAL_ROWS,
     DURATION_OPTIONS_MINUTES,
+    RECALL_DURATION_MINUTES,
     MEMORIZE_CHUNK_SIZE,
     SEED_ALPHABET,
     DEFAULT_SEED_LENGTH,
@@ -482,5 +517,7 @@
     evaluateRow,
     evaluateSession,
     computeRemainingProgress,
+    computeElapsedMs,
+    formatDuration,
   };
 });
