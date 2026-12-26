@@ -14,22 +14,9 @@
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./styles.css?v=5" />
+    <link rel="stylesheet" href="./styles.css?v=6" />
   </head>
   <body>
-    <div
-      id="timer-bar"
-      class="timer-bar"
-      role="progressbar"
-      aria-label="Remaining memorization time"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      aria-valuenow="100"
-      hidden
-    >
-      <div id="timer-bar-fill" class="timer-bar-fill"></div>
-    </div>
-
     <main class="app">
       <section id="view-setup" class="view view-setup">
         <div class="duration-options" role="group" aria-label="Memorization duration">
@@ -63,7 +50,9 @@
           <div id="memorize-grid" class="digit-grid memorize-grid" aria-label="Numbers to memorize"></div>
         </div>
         <div class="action-bar">
-          <button type="button" id="btn-memorize-done" class="primary-btn">Done</button>
+          <button type="button" id="btn-memorize-done" class="primary-btn">
+            <span id="btn-memorize-done-label">Done</span> <span id="memorize-timer" class="btn-timer"></span>
+          </button>
         </div>
       </section>
 
@@ -72,7 +61,9 @@
           <div id="recall-grid" class="digit-grid recall-grid" aria-label="Enter memorized numbers"></div>
         </div>
         <div class="action-bar">
-          <button type="button" id="btn-done" class="primary-btn">Done</button>
+          <button type="button" id="btn-done" class="primary-btn">
+            <span id="btn-done-label">Done</span> <span id="recall-timer" class="btn-timer"></span>
+          </button>
         </div>
       </section>
 
@@ -111,7 +102,20 @@
       </section>
     </main>
 
-    <script src="./logic.js?v=4"></script>
-    <script src="./app.js?v=4"></script>
+    <div
+      id="timer-bar"
+      class="timer-bar"
+      role="progressbar"
+      aria-label="Remaining memorization time"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="100"
+      hidden
+    >
+      <div id="timer-bar-fill" class="timer-bar-fill"></div>
+    </div>
+
+    <script src="./logic.js?v=6"></script>
+    <script src="./app.js?v=6"></script>
   </body>
 </html>

@@ -38,6 +38,8 @@
     countdownNumber: document.getElementById('countdown-number'),
     memorizeGrid: document.getElementById('memorize-grid'),
     btnMemorizeDone: document.getElementById('btn-memorize-done'),
+    btnMemorizeDoneLabel: document.getElementById('btn-memorize-done-label'),
+    memorizeTimer: document.getElementById('memorize-timer'),
     recallGrid: document.getElementById('recall-grid'),
     resultsScore: document.getElementById('results-score'),
     resultsScoreLabel: document.getElementById('results-score-label'),
@@ -49,6 +51,8 @@
     resultsRecallTimeLabel: document.getElementById('results-recall-time-label'),
     resultsGrid: document.getElementById('results-grid'),
     btnDone: document.getElementById('btn-done'),
+    btnDoneLabel: document.getElementById('btn-done-label'),
+    recallTimer: document.getElementById('recall-timer'),
     btnRetry: document.getElementById('btn-retry'),
     btnRetrySame: document.getElementById('btn-retry-same'),
   };
@@ -59,6 +63,7 @@
   let activeTimerPhase = null;
   let activeTimerEndTimeMs = 0;
   let activeTimerDurationMs = 0;
+  let lastTimerText = '';
   let memorizeStartTimeMs = 0;
   let memorizeDurationMs = 0;
   let memorizeElapsedMs = 0;
@@ -129,9 +134,9 @@
     els.btnStart.textContent = t('start');
     els.btnSeedClear.textContent = t('seedClear');
     els.memorizeGrid.setAttribute('aria-label', t('ariaMemorizeGrid'));
-    els.btnMemorizeDone.textContent = t('done');
+    els.btnMemorizeDoneLabel.textContent = t('done');
     els.recallGrid.setAttribute('aria-label', t('ariaRecallGrid'));
-    els.btnDone.textContent = t('done');
+    els.btnDoneLabel.textContent = t('done');
     els.resultsGrid.setAttribute('aria-label', t('ariaResultsGrid'));
     els.resultsScoreLabel.textContent = t('scoreLabel');
     els.resultsCorrectDigitsLabel.textContent = t('correctDigitsLabel');
@@ -209,6 +214,19 @@
     const pct = Math.round(progress * 100);
     els.timerBarFill.style.transform = 'scaleX(' + progress + ')';
     els.timerBar.setAttribute('aria-valuenow', String(pct));
+  }
+
+  function updateTimerText(phase, remainingMs) {
+    const text = '(' + Logic.formatRemainingDuration(remainingMs) + ')';
+    if (text === lastTimerText) {
+      return;
+    }
+    lastTimerText = text;
+    if (phase === 'memorize') {
+      els.memorizeTimer.textContent = text;
+    } else if (phase === 'recall') {
+      els.recallTimer.textContent = text;
+    }
   }
 
   function selectDuration(minutes) {
@@ -439,12 +457,15 @@
       return;
     }
     const phase = activeTimerPhase;
+    const now = Date.now();
+    const remainingMs = Math.max(0, activeTimerEndTimeMs - now);
     const remaining = Logic.computeRemainingProgress(
-      Date.now(),
+      now,
       activeTimerEndTimeMs,
       activeTimerDurationMs
     );
     updateProgressBar(remaining);
+    updateTimerText(phase, remainingMs);
 
     if (remaining <= 0) {
       handleTimerComplete(phase);
@@ -458,7 +479,9 @@
     activeTimerPhase = phase;
     activeTimerDurationMs = durationMs;
     activeTimerEndTimeMs = startTimeMs + durationMs;
+    lastTimerText = '';
     updateProgressBar(1);
+    updateTimerText(phase, durationMs);
 
     timerRafId = requestAnimationFrame(tickPhaseTimer);
     timerIntervalId = setInterval(function () {
@@ -467,12 +490,15 @@
         return;
       }
       const currentPhase = activeTimerPhase;
+      const now = Date.now();
+      const remainingMs = Math.max(0, activeTimerEndTimeMs - now);
       const remaining = Logic.computeRemainingProgress(
-        Date.now(),
+        now,
         activeTimerEndTimeMs,
         activeTimerDurationMs
       );
       updateProgressBar(remaining);
+      updateTimerText(currentPhase, remainingMs);
       if (remaining <= 0) {
         handleTimerComplete(currentPhase);
       }
@@ -886,6 +912,9 @@
     els.resultsCorrectDigits.textContent = '';
     els.resultsMemorizeTime.textContent = '';
     els.resultsRecallTime.textContent = '';
+    els.memorizeTimer.textContent = '';
+    els.recallTimer.textContent = '';
+    lastTimerText = '';
 
     if (keepSeed && state.seed) {
       state.seedPinned = true;

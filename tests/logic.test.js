@@ -312,3 +312,16 @@ test('formatDuration formats elapsed milliseconds as M:SS', () => {
   assert.equal(Logic.formatDuration(300000), '5:00');
   assert.equal(Logic.formatDuration(900000), '15:00');
 });
+
+test('formatRemainingDuration rounds up partial seconds as M:SS', () => {
+  assert.equal(Logic.formatRemainingDuration(0), '0:00');
+  assert.equal(Logic.formatRemainingDuration(-500), '0:00');
+  assert.equal(Logic.formatRemainingDuration(NaN), '0:00');
+  assert.equal(Logic.formatRemainingDuration(1), '0:01');
+  assert.equal(Logic.formatRemainingDuration(1000), '0:01');
+  assert.equal(Logic.formatRemainingDuration(1001), '0:02');
+  assert.equal(Logic.formatRemainingDuration(299000), '4:59');
+  assert.equal(Logic.formatRemainingDuration(299001), '5:00');
+  assert.equal(Logic.formatRemainingDuration(300000), '5:00');
+  assert.equal(Logic.formatRemainingDuration(900000), '15:00');
+});

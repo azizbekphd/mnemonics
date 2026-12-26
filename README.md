@@ -5,11 +5,11 @@ A minimalistic, zero-dependency number memorization tool ready to host on GitHub
 ## How It Works
 
 1. Choose a memorization duration (`5`, `10`, or `15` minutes) and press **Start**.
-2. After a `3, 2, 1` countdown, a borderless `10 × 40` table of random digits appears with a slim depleting progress bar at the top edge of the screen.
+2. After a `3, 2, 1` countdown, a borderless `10 × 40` table of random digits appears with a remaining-time countdown inside the **Done** button and a slim depleting progress bar along the bottom edge of the screen.
    - Click any digit during memorization to toggle a subtle grey highlight on its 4-digit group (click again to revert).
    - Scroll down past the bottom to append more rows on demand.
    - Each session uses a deterministic URL seed (`?seed=<value>`), so sharing or reopening the exact same URL reproduces the identical table (including scrolled-in rows) with any timer (`5`, `10`, or `15` minutes).
-3. When time runs out (or you press **Done**), the digits disappear and an empty editable grid of the same size appears with a 15-minute recall timer at the top. Entering a digit automatically advances focus to the next empty cell (left-to-right, top-to-bottom).
+3. When time runs out (or you press **Done**), the digits disappear and an empty editable grid of the same size appears with a 15-minute recall timer shown inside **Done** and on the bottom progress bar. Entering a digit automatically advances focus to the next empty cell (left-to-right, top-to-bottom).
 4. Press **Done** (or wait for the 15-minute timer to expire) to grade your recall: correct digits are green, wrong or missed digits are red, rows score `40` (0 mistakes), `20` (1 mistake), or `0` (2+ mistakes), and the results screen shows the time taken for memorization and recall.
 5. Press **Retry** to start another round.
 
